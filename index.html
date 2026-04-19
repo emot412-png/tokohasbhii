@@ -336,11 +336,23 @@ nav{background:var(--sf);border-bottom:1px solid var(--bd);position:sticky;top:0
       <div id="beliPayGrid" class="pay-grid"></div>
     </div>
     <div id="beliPayInfo" style="display:none;background:var(--acl);border:1px solid rgba(184,134,11,.25);border-radius:10px;padding:.85rem;margin-bottom:.85rem;font-size:.85rem"></div>
-    <div class="fg" id="buktiSection" style="display:none">
-      <label>📸 Upload Bukti Transfer</label>
+    <button class="btn-pay" onclick="goToBukti()">Bayar &#8594;</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL BUKTI TRANSFER -->
+<div class="mo" id="mBukti">
+<div class="mb" style="max-width:440px">
+  <div class="mhdr"><h2>📸 Upload Bukti Transfer</h2><button class="xbtn" onclick="cm('mBukti')">&#215;</button></div>
+  <div class="mbody">
+    <div id="buktiPayInfo" style="background:var(--acl);border:1px solid rgba(184,134,11,.25);border-radius:10px;padding:.85rem;margin-bottom:1rem;font-size:.85rem"></div>
+    <div class="fg">
+      <label>Foto Bukti Transfer / Pembayaran</label>
       <input type="file" id="buktiFile" accept="image/*" onchange="previewBukti(this)" style="background:var(--bg);border:1.5px solid var(--bd);border-radius:10px;padding:.6rem;width:100%;font-size:.84rem;cursor:pointer">
-      <div id="buktiPreview" style="display:none;margin-top:.5rem"><img id="buktiImg" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)"></div>
+      <div id="buktiPreview" style="display:none;margin-top:.5rem"><img id="buktiImg" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;border:1px solid var(--bd)"></div>
     </div>
+    <p style="font-size:.78rem;color:var(--mu);margin-bottom:1rem">Upload screenshot atau foto bukti pembayaran kamu. Pesanan akan diproses setelah bukti diverifikasi.</p>
     <button class="btn-pay" onclick="submitBeli()">Konfirmasi Pesanan &#10003;</button>
   </div>
 </div>
@@ -754,7 +766,7 @@ function openBeliModal(prodId){
   const p=products.find(x=>x.id===prodId);if(!p)return;
   beliProdId=prodId;beliSelPM='';
   document.getElementById('beliNm').value='';document.getElementById('beliHP').value='';document.getElementById('beliLk').value='';
-  document.getElementById('buktiFile').value='';document.getElementById('buktiPreview').style.display='none';document.getElementById('buktiSection').style.display='none';
+  document.getElementById('buktiFile').value='';document.getElementById('buktiPreview').style.display='none';
   const hp=p.promo&&p.hargaPromo?p.hargaPromo:p.harga;
   document.getElementById('beliProdInfo').innerHTML=`<div style="font-weight:700;font-size:.95rem;margin-bottom:.3rem">${p.nama}</div>${p.promo&&p.hargaPromo?`<div style="font-size:.8rem;color:var(--mu);text-decoration:line-through">Rp ${(p.harga||0).toLocaleString('id-ID')}</div>`:''}<div style="color:var(--gdark);font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:700">Rp ${(hp||0).toLocaleString('id-ID')}</div>`;
   // Tampilkan metode pembayaran produk
@@ -769,6 +781,31 @@ function openBeliModal(prodId){
   document.getElementById('beliPayInfo').style.display='none';
   document.getElementById('mBeli').classList.add('on');
 }
+function goToBukti(){
+  const nm=document.getElementById('beliNm').value.trim();
+  const hp=document.getElementById('beliHP').value.trim();
+  const lk=document.getElementById('beliLk').value.trim();
+  if(!nm){tst('Masukkan nama!');return;}
+  if(!hp){tst('Masukkan no. HP!');return;}
+  if(!lk){tst('Masukkan alamat!');return;}
+  if(!beliSelPM){tst('Pilih metode pembayaran!');return;}
+  // For COD, skip bukti
+  if(beliSelPM==='cod'){submitBeli();return;}
+  // Show payment info in bukti modal
+  const p=products.find(x=>x.id===beliProdId);
+  const pmData=p?.payMethods?.[beliSelPM];
+  const num=typeof pmData==='string'&&pmData?pmData:'';
+  const finalHarga=p?.promo&&p?.hargaPromo?p.hargaPromo:p?.harga||0;
+  document.getElementById('buktiPayInfo').innerHTML=
+    `<strong>${PM_INFO[beliSelPM]?.icon||'💳'} ${PM_INFO[beliSelPM]?.label||beliSelPM}</strong>`+
+    (num?`<br>No/Akun: <strong style="font-size:1rem">${num}</strong>`:'')+
+    `<br>Total: <strong>Rp ${finalHarga.toLocaleString('id-ID')}</strong>`;
+  document.getElementById('buktiFile').value='';
+  document.getElementById('buktiPreview').style.display='none';
+  cm('mBeli');
+  document.getElementById('mBukti').classList.add('on');
+}
+
 function previewBukti(input){
   const file=input.files[0];if(!file)return;
   const reader=new FileReader();
@@ -787,9 +824,6 @@ function selBeliPay(el,method,e){
     info.style.display='block';
     info.innerHTML=`<strong>${PM_INFO[method]?.icon||'💳'} ${PM_INFO[method]?.label||method}</strong><br>No/Akun Tujuan: <strong style="font-size:1rem">${num}</strong>`;
   } else info.style.display='none';
-  // Show bukti upload for non-COD
-  const buktiSec=document.getElementById('buktiSection');
-  if(buktiSec)buktiSec.style.display=method==='cod'?'none':'block';
 }
 async function submitBeli(){
   if(!db){tst('Koneksi database belum siap!');return;}

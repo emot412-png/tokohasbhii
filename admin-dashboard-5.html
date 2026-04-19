@@ -302,13 +302,17 @@ select option{background:var(--sf2)}
           <div class="bed"><label>Foto Banner (dari galeri)</label>
             <input type="file" id="bImFile" accept="image/*" onchange="handleBnImg(this)" style="background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:.5rem;color:var(--tx);font-size:.82rem;cursor:pointer;width:100%">
             <div style="margin-top:.35rem;font-size:.72rem;color:var(--mu)">— atau URL foto —</div>
-            <input id="bIm" placeholder="https://..." style="margin-top:.35rem" oninput="upPv()">
+            <input id="bIm" placeholder="https://..." style="margin-top:.35rem" oninput="toggleBnTextFields(this.value);upPv()">
             <div id="bImPv" style="display:none;margin-top:.4rem"><img id="bImPvImg" style="width:100%;max-height:120px;object-fit:cover;border-radius:8px"></div>
           </div>
-          <div class="bed"><label>Judul Baris 1</label><input id="bJ1" value="Hasbhi's Store" oninput="upPv()"></div>
-          <div class="bed"><label>Judul Baris 2</label><input id="bJ2" value="Koleksi Terbaru" oninput="upPv()"></div>
-          <div class="bed"><label>Deskripsi</label><textarea id="bDe" oninput="upPv()">Temukan produk terbaik kami</textarea></div>
-          <div class="bed"><label>Teks Badge</label><input id="bBa" value="Gratis ongkir pembelian pertama" oninput="upPv()"></div>
+          <div id="bnTextFields">
+            <div style="font-size:.75rem;color:var(--sc);background:rgba(122,191,122,.08);border:1px solid rgba(122,191,122,.2);border-radius:8px;padding:.5rem .75rem;margin-bottom:.65rem">✏️ Mode Teks — tidak ada foto yang dipilih</div>
+            <div class="bed"><label>Judul Baris 1</label><input id="bJ1" value="Hasbhi's Store" oninput="upPv()"></div>
+            <div class="bed"><label>Judul Baris 2</label><input id="bJ2" value="Koleksi Terbaru" oninput="upPv()"></div>
+            <div class="bed"><label>Deskripsi</label><textarea id="bDe" oninput="upPv()">Temukan produk terbaik kami</textarea></div>
+            <div class="bed"><label>Teks Badge</label><input id="bBa" value="Gratis ongkir pembelian pertama" oninput="upPv()"></div>
+          </div>
+          <div id="bnPhotoInfo" style="display:none;background:rgba(212,175,55,.06);border:1px solid rgba(212,175,55,.18);border-radius:8px;padding:.65rem .75rem;font-size:.78rem;color:var(--mu)">📷 Mode Foto — teks banner otomatis disembunyikan di toko.</div>
           <button class="bp" style="margin-top:.5rem;width:100%" onclick="svBn()">💾 Simpan Banner</button>
         </div>
         <div class="sec"><h3>Preview</h3><div id="bPv"></div></div>
@@ -746,7 +750,7 @@ function rPes(){
     <td>${o.bukti?`<div style="font-size:.72rem;color:var(--wn);font-weight:600;margin-bottom:.25rem">${o.statusBukti||'Ada Bukti'}</div><img src="${o.bukti}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bd)" onclick="lihatBukti('${o._k}')"><div style="display:flex;gap:.25rem;margin-top:.3rem">${o.statusBukti==='Menunggu Verifikasi'?`<button class="bl" style="font-size:.65rem;padding:.2rem .4rem" onclick="verifBukti('${o._k}','ok')">✅</button><button class="bd2" style="font-size:.65rem;padding:.2rem .4rem" onclick="verifBukti('${o._k}','tolak')">❌</button>`:''}</div>`:'<span style="font-size:.72rem;color:var(--mu)">—</span>'}</td>
     <td><span class="bx ${o.status==='Lunas'?'bpd':o.status==='Dibatalkan'?'bca':'bwt'}">${o.status}</span></td>
     <td style="white-space:nowrap">
-      <select onchange="upSt('${o._k}',this.value)" style="font-size:.73rem;padding:.25rem;border-radius:6px;background:var(--sf2);border:1px solid var(--bd);color:var(--tx)">
+      <select onchange="konfirmasiStatus('${o._k}',this)" style="font-size:.73rem;padding:.25rem;border-radius:6px;background:var(--sf2);border:1px solid var(--bd);color:var(--tx)">
         ${['Menunggu','Dikemas','Dikirim','Sampai','Lunas','Dibatalkan'].map(s=>`<option ${o.status===s?'selected':''} value="${s}">${s}</option>`).join('')}
       </select>
     </td>
@@ -770,7 +774,30 @@ async function tL(key,produkId,qty,total){
   const cs=await db.ref('saldo/total').once('value');await db.ref('saldo/total').set((cs.val()||0)+total);
   tst('Lunas! Saldo +Rp '+total.toLocaleString('id-ID'));
 }
-async function btl(key){await db.ref('pesanan/'+key+'/status').set('Dibatalkan');tst('Pesanan dibatalkan.');}
+async function upSt(key,st){
+  if(!db)return;
+  await db.ref('pesanan/'+key).update({status:st});
+  tst('Status diperbarui ke: '+st);
+}
+function konfirmasiStatus(key,selectEl){
+  const st=selectEl.value;
+  const prev=selectEl.querySelector('option[selected]')?.value||'';
+  const pesan={
+    'Dikemas':'Tandai pesanan ini sedang DIKEMAS?',
+    'Dikirim':'Tandai pesanan ini sedang DIKIRIM?',
+    'Sampai':'Tandai pesanan ini sudah SAMPAI ke pembeli?',
+    'Lunas':'Tandai pesanan ini LUNAS?',
+    'Dibatalkan':'Batalkan pesanan ini? Tindakan ini tidak bisa diurungkan.',
+    'Menunggu':'Kembalikan status ke MENUNGGU?'
+  };
+  if(confirm(pesan[st]||'Ubah status ke '+st+'?')){
+    upSt(key,st);
+  } else {
+    // Revert select back to previous value
+    selectEl.value=prev||'Menunggu';
+  }
+}
+async function btl(key){if(confirm('Batalkan pesanan ini?')){await db.ref('pesanan/'+key+'/status').set('Dibatalkan');tst('Pesanan dibatalkan.');}}
 
 // SALDO
 async function rSaldo(){
@@ -879,21 +906,31 @@ function selBn(i,el){
   document.getElementById('bImFile').value='';
   const pv=document.getElementById('bImPv');
   if(b.img){pv.style.display='block';document.getElementById('bImPvImg').src=b.img;}else pv.style.display='none';
+  toggleBnTextFields(b.img||'');
   upPv();
 }
 function saveCurBn(){
   banners[curBn]={j1:document.getElementById('bJ1').value,j2:document.getElementById('bJ2').value,desc:document.getElementById('bDe').value,badge:document.getElementById('bBa').value,img:document.getElementById('bIm').value};
 }
 function handleBnImg(input){
-  const file=input.files[0];if(!file)return;
+  const file=input.files[0];
+  if(!file){toggleBnTextFields('');return;}
   const reader=new FileReader();
   reader.onload=function(e){
     document.getElementById('bIm').value=e.target.result;
     document.getElementById('bImPv').style.display='block';
     document.getElementById('bImPvImg').src=e.target.result;
+    toggleBnTextFields(e.target.result);
     upPv();
   };
   reader.readAsDataURL(file);
+}
+function toggleBnTextFields(img){
+  const hasImg=!!img;
+  const txtFields=document.getElementById('bnTextFields');
+  const photoInfo=document.getElementById('bnPhotoInfo');
+  if(txtFields)txtFields.style.display=hasImg?'none':'block';
+  if(photoInfo)photoInfo.style.display=hasImg?'block':'none';
 }
 function upPv(){
   const j1=document.getElementById('bJ1')?.value||'',j2=document.getElementById('bJ2')?.value||'',de=document.getElementById('bDe')?.value||'',ba=document.getElementById('bBa')?.value||'',im=document.getElementById('bIm')?.value||'';
