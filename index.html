@@ -317,9 +317,12 @@ nav{background:var(--sf);border-bottom:1px solid var(--bd);position:sticky;top:0
 <div class="cart-ov" id="cOv" onclick="closePesanan()"></div>
 <div class="cart-panel" id="cPanel">
   <div class="cart-hdr"><h2>&#128203; Pesanan Saya</h2><button class="xbtn" onclick="closePesanan()">&#215;</button></div>
-  <div class="cart-items" id="pesananList"><div style="text-align:center;padding:3rem 1rem;color:var(--mu)">&#128203; Belum ada pesanan.<br><small>Masukkan no. HP kamu untuk melihat pesanan.</small></div></div>
+  <div class="cart-items" id="pesananList"><div style="text-align:center;padding:3rem 1rem;color:var(--mu)">&#128203; Belum ada pesanan.<br><small>Masukkan ID Pesanan atau No. HP.</small></div></div>
   <div class="cart-ftr">
-    <div class="fg" style="margin-bottom:.6rem"><label>No. HP kamu</label><input id="pesananHP" type="tel" placeholder="08xxxxxxxxxx" oninput="loadPesananSaya()"></div>
+    <div class="fg" style="margin-bottom:.5rem"><label>ID Pesanan atau No. HP</label>
+      <input id="pesananHP" placeholder="ORD-xxxxxxxx atau 08xxxxxxxxxx" oninput="loadPesananSaya()" style="width:100%;background:var(--bg);border:1.5px solid var(--bd);border-radius:10px;padding:.68rem 1rem;font-family:inherit;font-size:.88rem;outline:none;color:var(--tx)">
+    </div>
+    <div style="font-size:.75rem;color:var(--mu);text-align:center">Masukkan ID Pesanan (ORD-...) atau No. HP</div>
   </div>
 </div>
 
@@ -368,7 +371,7 @@ nav{background:var(--sf);border-bottom:1px solid var(--bd);position:sticky;top:0
       <p>Terima kasih telah berbelanja di Hasbhi's Store.</p>
       <div class="oid" id="succOid"></div>
       <div class="pinfo" id="succPay"></div>
-      <p style="font-size:.8rem;color:var(--mu)">Simpan ID pesanan untuk cek status di menu Pesanan.</p>
+      <p style="font-size:.8rem;color:var(--mu)">Simpan ID Pesanan untuk cek status. Kalian juga bisa menggunakan nomor HP untuk melihat status pesanan.</p>
       <button class="btn-pay" onclick="cm('mSucc')" style="margin-top:1rem">Tutup &#10003;</button>
     </div>
   </div>
@@ -723,12 +726,14 @@ function closePesanan(){
   document.getElementById('cPanel').classList.remove('on');
 }
 function loadPesananSaya(){
-  const hp=document.getElementById('pesananHP').value.trim();
-  if(!hp||hp.length<8){document.getElementById('pesananList').innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--mu)">📋 Masukkan no. HP untuk melihat pesanan.</div>';return;}
+  const q=document.getElementById('pesananHP').value.trim();
+  if(!q||q.length<5){document.getElementById('pesananList').innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--mu)">📋 Masukkan ID Pesanan atau No. HP kamu.</div>';return;}
   if(!db)return;
-  db.ref('pesanan').orderByChild('hp').equalTo(hp).on('value',s=>{
+  const isID=q.toUpperCase().startsWith('ORD-');
+  const ref=isID?db.ref('pesanan').orderByChild('id').equalTo(q.toUpperCase()):db.ref('pesanan').orderByChild('hp').equalTo(q);
+  ref.on('value',s=>{
     const data=s.val();
-    if(!data){document.getElementById('pesananList').innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--mu)">📭 Belum ada pesanan dengan nomor ini.</div>';return;}
+    if(!data){document.getElementById('pesananList').innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--mu)">📭 Pesanan tidak ditemukan.</div>';return;}
     const orders=Object.entries(data).map(([k,v])=>({...v,_k:k})).sort((a,b)=>new Date(b.waktu)-new Date(a.waktu));
     document.getElementById('pesananList').innerHTML=orders.map(o=>{
       const stepIdx=STATUS_STEPS.indexOf(o.status);
@@ -845,7 +850,7 @@ Alamat: ${lk}`);window.open('https://wa.me/'+wa+'?text='+msg,'_blank');}
   await db.ref('pesanan/'+key).set({id:oid,nama:nm,hp,lokasi:lk,produkId:p.id,produkNama:p.nama,qty:1,total:finalHarga,metodeBayar:PM_INFO[beliSelPM]?.label||beliSelPM,payNum:p.payNum||'',status:'Menunggu',waktu:new Date().toISOString()});
   cm('mBeli');
   document.getElementById('succOid').textContent='📋 ID Pesanan: '+oid;
-  document.getElementById('succPay').innerHTML=`<strong>💳 ${PM_INFO[beliSelPM]?.label||beliSelPM}</strong>${p.payNum?`<p>No/Akun: <strong>${p.payNum}</strong></p>`:''}<p style="margin-top:.45rem"><strong>Total: Rp ${finalHarga.toLocaleString('id-ID')}</strong></p><p style="font-size:.78rem;margin-top:.4rem;color:var(--mu)">Gunakan no. HP kamu di menu Pesanan untuk cek status.</p>`;
+  document.getElementById('succPay').innerHTML=`<strong>💳 ${PM_INFO[beliSelPM]?.label||beliSelPM}</strong>${p.payNum?`<p>No/Akun: <strong>${p.payNum}</strong></p>`:''}<p style="margin-top:.45rem"><strong>Total: Rp ${finalHarga.toLocaleString('id-ID')}</strong></p><p style="font-size:.78rem;margin-top:.4rem;color:var(--mu)">Kalian juga bisa menggunakan nomor HP untuk melihat status pesanan.</p>`;
   document.getElementById('mSucc').classList.add('on');
 }
 

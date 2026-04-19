@@ -239,8 +239,7 @@ select option{background:var(--sf2)}
 <div class="pg" id="pg-pesanan">
   <div class="ptit">Daftar Pesanan</div><div class="psb">Semua pesanan — real-time</div>
   <div class="sec">
-    <table><thead><tr><th>ID</th><th>Pelanggan</th><th>Produk</th><th>Total</th><th>Bayar</th><th>Lokasi</th><th>Status</th><th>Aksi</th><th>Waktu</th></tr></thead>
-    <tbody id="tPes"></tbody></table>
+    <div id="tPes"></div>
     <div class="es" id="ePes"><div class="em">&#129534;</div>Belum ada pesanan.</div>
   </div>
 </div>
@@ -740,22 +739,53 @@ async function matikanPromo(key){await db.ref('produk/'+key).update({promo:false
 function rPes(){
   const tb=document.getElementById('tPes'),em=document.getElementById('ePes');
   if(!OL.length){tb.innerHTML='';em.style.display='block';return;}em.style.display='none';
-  tb.innerHTML=OL.map(o=>`<tr>
-    <td style="font-family:monospace;font-size:.73rem;color:var(--mu)">#${(o.id||'').slice(-6)}</td>
-    <td><div style="font-weight:600">${o.nama}</div><div style="font-size:.71rem;color:var(--mu)">${o.hp}</div></td>
-    <td>${o.produkNama} <span style="color:var(--mu)">x${o.qty}</span></td>
-    <td style="color:var(--ac);font-weight:600">Rp ${(o.total||0).toLocaleString('id-ID')}</td>
-    <td style="font-size:.77rem">${o.metodeBayar}</td>
-    <td style="font-size:.74rem;color:var(--mu);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${o.lokasi||''}">${o.lokasi||'—'}</td>
-    <td>${o.bukti?`<div style="font-size:.72rem;color:var(--wn);font-weight:600;margin-bottom:.25rem">${o.statusBukti||'Ada Bukti'}</div><img src="${o.bukti}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--bd)" onclick="lihatBukti('${o._k}')"><div style="display:flex;gap:.25rem;margin-top:.3rem">${o.statusBukti==='Menunggu Verifikasi'?`<button class="bl" style="font-size:.65rem;padding:.2rem .4rem" onclick="verifBukti('${o._k}','ok')">✅</button><button class="bd2" style="font-size:.65rem;padding:.2rem .4rem" onclick="verifBukti('${o._k}','tolak')">❌</button>`:''}</div>`:'<span style="font-size:.72rem;color:var(--mu)">—</span>'}</td>
-    <td><span class="bx ${o.status==='Lunas'?'bpd':o.status==='Dibatalkan'?'bca':'bwt'}">${o.status}</span></td>
-    <td style="white-space:nowrap">
-      <select onchange="konfirmasiStatus('${o._k}',this)" style="font-size:.73rem;padding:.25rem;border-radius:6px;background:var(--sf2);border:1px solid var(--bd);color:var(--tx)">
-        ${['Menunggu','Dikemas','Dikirim','Sampai','Lunas','Dibatalkan'].map(s=>`<option ${o.status===s?'selected':''} value="${s}">${s}</option>`).join('')}
-      </select>
-    </td>
-    <td style="color:var(--mu);font-size:.72rem">${new Date(o.waktu).toLocaleString('id-ID')}</td>
-  </tr>`).join('');
+  tb.innerHTML=OL.map(o=>`
+    <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:14px;padding:1.2rem;margin-bottom:.85rem">
+      <!-- Header -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.85rem">
+        <div>
+          <div style="font-family:monospace;font-size:.72rem;color:var(--mu);margin-bottom:.2rem">ID: ${o.id||''}</div>
+          <div style="font-weight:700;font-size:.95rem">${o.nama}</div>
+          <div style="font-size:.78rem;color:var(--mu)">📱 ${o.hp}</div>
+        </div>
+        <span class="bx ${o.status==='Lunas'?'bpd':o.status==='Dibatalkan'?'bca':o.status==='Sampai'?'bpd':'bwt'}">${o.status}</span>
+      </div>
+
+      <!-- Produk & Total -->
+      <div style="display:flex;justify-content:space-between;align-items:center;background:var(--sf);border-radius:10px;padding:.75rem;margin-bottom:.85rem">
+        <div>
+          <div style="font-weight:600;font-size:.88rem">${o.produkNama}</div>
+          <div style="font-size:.76rem;color:var(--mu)">x${o.qty} · ${o.metodeBayar}</div>
+          <div style="font-size:.74rem;color:var(--mu);margin-top:.2rem">📍 ${o.lokasi||'—'}</div>
+        </div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:700;color:var(--ac)">Rp ${(o.total||0).toLocaleString('id-ID')}</div>
+      </div>
+
+      <!-- BUKTI TRANSFER -->
+      ${o.bukti ? `
+      <div style="background:var(--sf);border:1px solid ${o.statusBukti==='Terverifikasi'?'rgba(122,191,122,.4)':o.statusBukti==='Ditolak'?'rgba(224,112,112,.4)':'rgba(212,168,67,.35)'};border-radius:10px;padding:.85rem;margin-bottom:.85rem">
+        <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.65rem">
+          <div style="font-size:.78rem;font-weight:600;color:${o.statusBukti==='Terverifikasi'?'var(--sc)':o.statusBukti==='Ditolak'?'var(--dn)':'var(--wn)'}">
+            ${o.statusBukti==='Terverifikasi'?'✅ Bukti Terverifikasi':o.statusBukti==='Ditolak'?'❌ Bukti Ditolak':'⏳ Menunggu Verifikasi Bukti'}
+          </div>
+        </div>
+        <img src="${o.bukti}" onclick="lihatBukti('${o._k}')" style="width:100%;max-height:200px;object-fit:cover;border-radius:10px;cursor:pointer;border:1px solid var(--bd);display:block;margin-bottom:.6rem">
+        ${o.statusBukti==='Menunggu Verifikasi'?`
+        <div style="display:flex;gap:.5rem">
+          <button class="bp" style="flex:1;padding:.55rem;font-size:.83rem" onclick="verifBukti('${o._k}','ok')">✅ Terima Bukti</button>
+          <button class="bd2" style="flex:1;padding:.55rem;font-size:.83rem" onclick="verifBukti('${o._k}','tolak')">❌ Tolak Bukti</button>
+        </div>`:o.statusBukti==='Terverifikasi'?'<div style="font-size:.75rem;color:var(--sc);text-align:center">Bukti sudah diverifikasi ✓</div>':''}
+      </div>` : ''}
+
+      <!-- Ubah Status -->
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem">
+        <div style="font-size:.78rem;color:var(--mu)">📅 ${new Date(o.waktu).toLocaleString('id-ID')}</div>
+        <select onchange="konfirmasiStatus('${o._k}',this)" style="font-size:.78rem;padding:.4rem .6rem;border-radius:8px;background:var(--sf);border:1px solid var(--bd);color:var(--tx);cursor:pointer">
+          ${['Menunggu','Dikemas','Dikirim','Sampai','Lunas','Dibatalkan'].map(s=>`<option ${o.status===s?'selected':''} value="${s}">${s}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  `).join('');
 }
 function lihatBukti(key){const o=OL.find(x=>x._k===key);if(!o||!o.bukti)return;const w=window.open();w.document.write(`<img src="${o.bukti}" style="max-width:100%;max-height:100vh">`);}
 async function verifBukti(key,action){
