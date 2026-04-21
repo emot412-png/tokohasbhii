@@ -508,16 +508,15 @@ function renderSlides(){
   const container=document.getElementById('heroSlides');
   const dots=document.getElementById('heroDots');
   container.innerHTML=slidesData.map((b,i)=>{
+    const linkAttr=b.link?`onclick="window.open('${b.link}','_blank')" style="cursor:pointer;"`:'style="cursor:default;"';
     if(b.img){
-      // foto saja, tanpa teks
-      return `<div style="position:absolute;inset:0;background:url('${b.img}') center/cover no-repeat;transition:opacity .5s;opacity:${i===slideIdx?1:0};pointer-events:${i===slideIdx?'auto':'none'}"></div>`;
+      return `<div ${linkAttr} style="position:absolute;inset:0;background:url('${b.img}') center/cover no-repeat;transition:opacity .5s;opacity:${i===slideIdx?1:0};pointer-events:${i===slideIdx?'auto':'none'};cursor:${b.link?'pointer':'default'}"></div>`;
     } else {
-      // teks saja
-      return `<div style="position:absolute;inset:0;background:linear-gradient(135deg,#0c0b09 0%,#1a1508 50%,#2a2010 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2rem;text-align:center;transition:opacity .5s;opacity:${i===slideIdx?1:0};pointer-events:${i===slideIdx?'auto':'none'}">
+      return `<div ${linkAttr} style="position:absolute;inset:0;background:linear-gradient(135deg,#0c0b09 0%,#1a1508 50%,#2a2010 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2rem;text-align:center;transition:opacity .5s;opacity:${i===slideIdx?1:0};pointer-events:${i===slideIdx?'auto':'none'}">
         <h1 style="font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:700;margin-bottom:.65rem;letter-spacing:2px;text-transform:uppercase;color:#d4af37">${b.j1||''}</h1>
         <div style="font-family:'Cormorant Garamond',serif;font-size:1.3rem;color:rgba(212,175,55,.65);letter-spacing:1px;text-transform:uppercase;margin-bottom:.5rem">${b.j2||''}</div>
         <p style="font-size:1rem;opacity:.72;max-width:500px;margin:0 auto 1.4rem;color:#f5f0e8">${b.desc||''}</p>
-        <div style="display:inline-block;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.38);border-radius:20px;padding:.38rem 1rem;font-size:.8rem;color:#d4af37">${b.badge||''}</div>
+        <div style="display:inline-block;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.38);border-radius:20px;padding:.38rem 1rem;font-size:.8rem;color:#d4af37">${b.badge||''}${b.link?' 🔗':''}</div>
       </div>`;
     }
   }).join('');
